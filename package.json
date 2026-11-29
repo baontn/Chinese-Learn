@@ -1,0 +1,19 @@
+{
+  "name": "chinese-learn",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Học từ vựng tiếng Trung bằng sơ đồ tư duy – Hán Việt & thứ tự nét",
+  "type": "module",
+  "scripts": {
+    "build:data": "node tools/build-data.mjs",
+    "start": "python3 -m http.server 8080 -d web"
+  },
+  "devDependencies": {
+    "@leonsilicon/hsk3.0": "0.0.1",
+    "cedict-json": "1.3.20251213",
+    "hanviet-pinyin-words": "^2.1.7",
+    "hanzi-writer": "3.7.3",
+    "hanzi-writer-data": "2.0.1",
+    "unicode-vietnamese-readings": "1.0.0"
+  }
+}

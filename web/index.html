@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sơ đồ từ vựng tiếng Trung</title>
+  <meta name="description" content="Tra một chữ Hán, xem 10 từ liên quan dưới dạng sơ đồ tư duy, kèm âm Hán Việt và thứ tự nét viết.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23c0392b'/%3E%3Ctext x='50' y='72' font-size='64' text-anchor='middle' fill='white'%3E字%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1><span class="logo">字</span> Sơ đồ từ vựng</h1>
+    <form id="search" role="search" autocomplete="off">
+      <input id="q" type="search" inputmode="text" enterkeyhint="search"
+             placeholder="Gõ chữ Hán, pinyin hoặc âm Hán Việt: 通 · tong · thông"
+             aria-label="Từ cần tra" spellcheck="false">
+      <button type="submit">Tìm</button>
+    </form>
+    <div class="samples" id="samples" aria-label="Gợi ý">
+      <span>Thử:</span>
+    </div>
+  </header>
+
+  <main id="main" hidden>
+    <div id="candidates" class="candidates" hidden></div>
+
+    <div class="layout">
+      <section class="map-wrap" aria-label="Sơ đồ từ liên quan">
+        <div class="map-head">
+          <button id="back" class="ghost" type="button" hidden>← Quay lại</button>
+          <p id="map-title" class="map-title"></p>
+          <ul class="legend" aria-label="Mức độ">
+            <li><i class="lv1"></i>Dễ (HSK 1-2)</li>
+            <li><i class="lv2"></i>Vừa (HSK 3-4)</li>
+            <li><i class="lv3"></i>Khó (HSK 5+)</li>
+            <li><i class="lv0"></i>Ít gặp</li>
+          </ul>
+        </div>
+        <div id="map" class="map"></div>
+        <p class="hint">Chạm vào một từ để xem nghĩa và cách viết. Bấm “Mở rộng sơ đồ” để đi tiếp từ từ đó.</p>
+      </section>
+
+      <aside id="detail" class="detail" aria-live="polite"></aside>
+    </div>
+  </main>
+
+  <div id="welcome" class="welcome">
+    <p class="big">Nhập một chữ Hán để bắt đầu.</p>
+    <p>Ví dụ gõ <b>通</b> sẽ ra 交通, 通过, 普通, 通知… — mười từ hay gặp nhất có chứa chữ đó, kèm âm Hán Việt và cách viết từng nét.</p>
+    <p class="muted">Chưa có bàn phím chữ Hán? Gõ pinyin (<b>tong</b>) hoặc âm Hán Việt (<b>thông</b>) cũng được.</p>
+  </div>
+
+  <footer>
+    Dữ liệu: CC-CEDICT, Unihan &amp; hanviet-pinyin-words (Hán Việt), Make Me a Hanzi (nét viết), jieba (tần suất), HSK 3.0.
+    Nghĩa tiếng Việt được dịch tự động từ nghĩa tiếng Anh khi có mạng.
+  </footer>
+
+  <script src="vendor/hanzi-writer.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
