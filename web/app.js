@@ -332,6 +332,19 @@ function renderDetail() {
       </div>
       <p class="quiz-msg" id="quiz-msg"></p>
       <div class="steps" id="steps"></div>
+    </div>
+
+    <div class="d-sec">
+      <h3>Viết tay thường (như viết bút)</h3>
+      <div class="writer-box"><canvas id="hand" class="hand" aria-label="Giấy tập viết tay"></canvas></div>
+      <div class="writer-btns">
+        <button id="h-play">▶ Xem viết tay</button>
+        <button id="h-free">✏️ Tự viết</button>
+        <button id="h-ghost" class="on">Chữ mờ: bật</button>
+        <button id="h-undo">↶ Hoàn tác</button>
+        <button id="h-clear">🗑 Xóa</button>
+      </div>
+      <p class="quiz-msg" id="hand-msg">Bấm “Xem viết tay” để xem cây bút viết từng nét, hoặc “Tự viết” để tự tập trên giấy.</p>
     </div>`;
 
   $('#speak').onclick = () => speak(w);
@@ -340,6 +353,11 @@ function renderDetail() {
   $('#w-play').onclick = () => playWriter();
   $('#w-quiz').onclick = () => quizWriter();
   $('#w-show').onclick = () => showWriter();
+  $('#h-play').onclick = () => handPlay();
+  $('#h-free').onclick = () => handFree();
+  $('#h-ghost').onclick = () => { Hand.setGhost(!Hand.ghost); $('#h-ghost').classList.toggle('on', Hand.ghost); $('#h-ghost').textContent = 'Chữ mờ: ' + (Hand.ghost ? 'bật' : 'tắt'); };
+  $('#h-undo').onclick = () => Hand.undo();
+  $('#h-clear').onclick = () => Hand.clearUser();
 
   if (info.en) {
     translateToVi(cleanEn(info.en.split(';').slice(0, 2).join(';'))).then((vi) => {
@@ -383,6 +401,7 @@ async function renderStrokes(c) {
   const box = $('#writer');
   if (!box) return;
   box.innerHTML = '';
+  Hand.stop();
   $('#steps').innerHTML = '';
   $('#quiz-msg').textContent = '';
   setQuizBtn(false);
@@ -403,6 +422,23 @@ async function renderStrokes(c) {
   });
   writer.animateCharacter();
   renderStepStrip(data);
+  Hand.init($('#hand'), data, c);
+  handFreeOn = false;
+  $('#h-free').classList.remove('on');
+  $('#h-ghost').classList.toggle('on', Hand.ghost);
+  $('#h-ghost').textContent = 'Chữ mờ: ' + (Hand.ghost ? 'bật' : 'tắt');
+}
+let handFreeOn = false;
+function handPlay() {
+  handFreeOn = false; $('#h-free').classList.remove('on');
+  $('#hand-msg').textContent = 'Nhìn cách đặt bút, kéo nét và nhấc bút…';
+  Hand.play(() => { $('#hand-msg').textContent = 'Xong! Bấm “Tự viết” để tự thử, hoặc xem lại.'; });
+}
+function handFree() {
+  handFreeOn = !handFreeOn;
+  Hand.free(handFreeOn);
+  $('#h-free').classList.toggle('on', handFreeOn);
+  $('#hand-msg').textContent = handFreeOn ? 'Dùng chuột hoặc ngón tay viết lên giấy. Bật “Chữ mờ” để viết theo mẫu.' : 'Đã tắt chế độ tự viết.';
 }
 function renderStepStrip(data) {
   const n = data.strokes.length;

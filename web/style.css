@@ -154,3 +154,9 @@ footer { max-width: 1180px; margin: 0 auto; padding: 0 16px 28px; color: var(--m
   .node.center { width: 150px; }
   .d-word { font-size: 2.6rem; }
 }
+
+.hand { border: 2px solid var(--line); border-radius: 12px; touch-action: none; max-width: 100%; background:
+  repeating-linear-gradient(transparent 0 42px, rgba(70,110,200,.16) 42px 43px),
+  linear-gradient(rgba(200,70,60,.25), rgba(200,70,60,.25)) center/1px 100% no-repeat,
+  linear-gradient(rgba(200,70,60,.25), rgba(200,70,60,.25)) center/100% 1px no-repeat,
+  #fffdf6; }
