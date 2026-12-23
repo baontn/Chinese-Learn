@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bài tập ngữ pháp HSK</title>
-<meta name="claude:search" content="Phiếu bài tập ngữ pháp tiếng Trung cho người Việt, chia theo HSK 1 đến HSK 4. Mỗi điểm ngữ pháp có giải thích ngắn, ví dụ kèm pinyin, rồi ba câu luyện tập: điền từ, sắp xếp câu, chọn câu đúng. Có chấm điểm tự động và nút sao chép kết quả để gửi cho giáo viên. Giống vở bài tập kẻ ô li.">
+<meta name="claude:search" content="Bài tập ngữ pháp tiếng Trung cho người Việt, chia theo chủ đề: câu 是, câu hỏi, 了, 过, 比, 把, 被, bổ ngữ, liên từ và nhiều chủ đề khác. Mỗi chủ đề có tóm tắt cấu trúc, ví dụ kèm pinyin và 10 câu luyện tập (điền từ, sắp xếp câu, chọn câu đúng), chấm điểm tự động. Có thể lọc theo cấp HSK 1 đến 4. Giống vở bài tập kẻ ô li.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -177,26 +177,41 @@ button { cursor: pointer; }
   .head h1 { font-size: 1.3rem; }
 }
 @media (prefers-reduced-motion: no-preference) { .opt, .tok, .tab { transition: background .12s, border-color .12s; } }
+
+/* ---- home: topic grid ---- */
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 12px; }
+.chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 14px; min-height: 40px; }
+.chip[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); font-weight: 600; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 10px; }
+.card { text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.card:hover { border-color: var(--blue); }
+.card .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.card b { font-size: 1.02rem; text-wrap: balance; }
+.lvl { margin-left: 6px; font-size: .72rem; font-weight: 600; color: var(--blue); background: var(--blue-soft); border-radius: 4px; padding: 1px 6px; white-space: nowrap; }
+.card .sub { font-size: .85rem; color: var(--muted); font-family: var(--han), var(--ui); overflow-wrap: anywhere; }
+.card .stat { font-size: .8rem; color: var(--muted); margin-top: auto; padding-top: 6px; font-variant-numeric: tabular-nums; }
+.card .stat.done { color: var(--red); font-weight: 700; }
+.card .bar { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.card .bar i { display: block; height: 100%; background: var(--blue); }
+.back { border: 0; background: none; color: var(--blue); padding: 8px 0; margin-bottom: 6px; font-weight: 600; }
+.rule { margin: 10px 0 0; }
+.rule .pattern { margin: 0; }
+.rule p { margin: 4px 0 0; }
+.next { margin-top: 10px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="head">
-    <h1>Phiếu bài tập ngữ pháp HSK</h1>
-    <p>20 điểm ngữ pháp quan trọng từ HSK 1 đến HSK 4. Đọc phần giải thích, làm ba câu luyện tập, rồi bấm “Chấm bài”. Câu sai sẽ hiện đáp án và pinyin.</p>
+    <h1>Bài tập ngữ pháp theo chủ đề</h1>
+    <p>18 chủ đề ngữ pháp quan trọng của giáo trình HSK 1 đến 4, mỗi chủ đề 10 câu luyện tập. Chọn một chủ đề, đọc cấu trúc, làm bài rồi bấm “Chấm bài”.</p>
     <div class="who">
       <label for="name">Họ tên <input id="name" type="text" autocomplete="name" placeholder="Nguyễn Văn A"></label>
     </div>
   </header>
-
-  <nav class="tabs" id="tabs" role="tablist" aria-label="Chọn cấp HSK"></nav>
-  <p class="blurb" id="blurb"></p>
-  <div id="result"></div>
-  <main id="points"></main>
-  <section id="summary"></section>
+  <div id="view"></div>
 </div>
-
-<div class="bar-fixed">
+<div class="bar-fixed" id="bar" hidden>
   <div class="bar-in">
     <div class="info" id="info"></div>
     <button class="btn ghost" id="reset" type="button">Làm lại</button>
@@ -207,29 +222,29 @@ button { cursor: pointer; }
 <script src="grammar.js"></script>
 <script>
 'use strict';
-const L = window.GRAMMAR;
+const TOPICS = window.TOPICS;
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const STORE = 'hsk-grammar-v1';
+const STORE = 'hsk-topics-v1';
 
-// state: level (index), answers {qid: number | number[]}, graded {levelNumber: true}, name, pinyin (show pinyin)
-let S = { level: 0, answers: {}, graded: {}, name: '', pinyin: true };
+// S.filter: 0 = tất cả, 1..4 = cấp HSK. S.answers: {qid: số | mảng số}. S.graded: {topicId: true}.
+let S = { filter: 0, answers: {}, graded: {}, name: '', pinyin: true };
+let view = '';
 
 function load(d) {
   let saved = d && Object.keys(d).length ? d : null;
   if (!saved) { try { saved = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (_) { saved = null; } }
   if (saved) S = Object.assign(S, saved);
+  view = location.hash.slice(1);
   render();
 }
-function persist() {
-  try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (_) { /* storage may be blocked */ }
-}
+function persist() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (_) { /* storage may be blocked */ } }
 
 // ---------- helpers ----------
-const qid = (lv, p, i) => `${lv.n}-${p.id}-${i}`;
-function allQs(lv) { return lv.points.flatMap((p) => p.qs.map((q, i) => ({ q, id: qid(lv, p, i) }))); }
+const qid = (t, i) => `${t.id}-${i}`;
+const topicOf = (id) => TOPICS.find((t) => t.id === id);
 function seedOf(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
-function shuffled(n, id, correct) {
+function shuffled(n, id) {
   const idx = [...Array(n).keys()];
   let s = seedOf(id);
   for (let i = n - 1; i > 0; i--) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; const j = s % (i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; }
@@ -241,83 +256,99 @@ function isRight(q, a) {
   if (q.type === 'order') return Array.isArray(a) && a.map((i) => q.words[i]).join('') === q.words.join('');
   return a === q.a;
 }
-function levelScore(lv) {
-  const qs = allQs(lv);
-  return { total: qs.length, done: qs.filter(({ q, id }) => isAnswered(q, S.answers[id])).length, right: qs.filter(({ q, id }) => isRight(q, S.answers[id])).length };
+function score(t) {
+  const r = t.qs.map((q, i) => S.answers[qid(t, i)]);
+  return { total: t.qs.length, done: t.qs.filter((q, i) => isAnswered(q, r[i])).length, right: t.qs.filter((q, i) => isRight(q, r[i])).length };
 }
 
 // ---------- render ----------
 function render() {
-  const lv = L[S.level];
   $('#name').value = S.name || '';
-  $('#tabs').innerHTML = L.map((x, i) => {
-    const sc = levelScore(x);
-    const g = S.graded[x.n];
-    return `<button class="tab" role="tab" data-i="${i}" aria-selected="${i === S.level}">
-      <b>${esc(x.title)}</b><span>${g ? `Điểm ${sc.right}/${sc.total}` : `Đã làm ${sc.done}/${sc.total}`}</span>
-      <div class="bar"><i style="width:${(sc.done / sc.total) * 100}%"></i></div></button>`;
+  const t = topicOf(view);
+  $('#bar').hidden = !t;
+  if (t) renderTopic(t); else renderHome();
+}
+
+function renderHome() {
+  const list = TOPICS.filter((t) => !S.filter || t.lv === S.filter);
+  const chips = [[0, 'Tất cả'], [1, 'HSK 1'], [2, 'HSK 2'], [3, 'HSK 3'], [4, 'HSK 4']]
+    .map(([v, l]) => `<button class="chip" data-f="${v}" aria-pressed="${S.filter === v}">${l}</button>`).join('');
+  const cards = list.map((t) => {
+    const sc = score(t); const g = S.graded[t.id];
+    return `<button class="card" data-t="${t.id}">
+      <div class="top"><b>${esc(t.title)}</b><span class="lvl">${esc(t.hsk)}</span></div>
+      <div class="sub">${esc(t.sub)}</div>
+      <div class="bar"><i style="width:${(sc.done / sc.total) * 100}%"></i></div>
+      <div class="stat ${g ? 'done' : ''}">${g ? `Điểm ${sc.right}/${sc.total}` : sc.done ? `Đã làm ${sc.done}/${sc.total}` : `${sc.total} câu`}</div></button>`;
   }).join('');
-  $('#blurb').textContent = `${lv.title}: ${lv.blurb}.`;
-  const graded = !!S.graded[lv.n];
-  const sc = levelScore(lv);
+  $('#view').innerHTML = `<div class="filters" role="group" aria-label="Lọc theo cấp HSK">${chips}</div>
+    <p class="blurb">Cấp HSK ở mỗi thẻ là cấp bắt đầu gặp cấu trúc đó. Ngữ pháp có thể xuất hiện lại ở các cấp cao hơn.</p>
+    <div class="grid">${cards}</div><section id="summary">${summaryHtml()}</section>`;
+}
+function summaryHtml() {
+  const rows = TOPICS.filter((t) => S.graded[t.id]);
+  if (!rows.length) return '';
+  let r = 0, tot = 0;
+  const body = rows.map((t) => { const s = score(t); r += s.right; tot += s.total; return `<tr><td>${esc(t.title)}</td><td>${s.right}/${s.total}</td></tr>`; }).join('');
+  const text = `Bài tập ngữ pháp HSK – ${S.name || '(chưa nhập tên)'}\n` + rows.map((t) => { const s = score(t); return `${t.title}: ${s.right}/${s.total}`; }).join('\n') + `\nTổng: ${r}/${tot}`;
+  return `<div class="summary"><h2>Kết quả đã chấm: ${r}/${tot}</h2><table>${body}</table>
+    <pre id="copytext">${esc(text)}</pre>
+    <p><button class="btn" id="copy" type="button">Sao chép kết quả</button> <span class="copied" id="copied"></span></p></div>`;
+}
 
-  $('#result').innerHTML = graded ? `<div class="result"><div class="score">${sc.right}/${sc.total}</div>
-    <p>${resultText(sc)}</p></div>` : '';
-
-  $('#points').className = (S.pinyin ? '' : 'pinyin-off') + (graded ? ' graded' : '');
-  $('#points').innerHTML =
-    `<button class="toggle btn ghost" id="pytoggle" type="button">${S.pinyin ? 'Ẩn pinyin trong ví dụ' : 'Hiện pinyin trong ví dụ'}</button>` +
-    lv.points.map((p, pi) => pointHtml(lv, p, pi, graded)).join('');
-
-  const done = sc.done;
-  $('#info').textContent = graded ? `${lv.title}: ${sc.right}/${sc.total} câu đúng` : `${lv.title}: đã làm ${done}/${sc.total} câu`;
+function renderTopic(t) {
+  const graded = !!S.graded[t.id];
+  const sc = score(t);
+  const idx = TOPICS.indexOf(t);
+  const next = TOPICS[idx + 1];
+  $('#view').className = (S.pinyin ? '' : 'pinyin-off') + (graded ? ' graded' : '');
+  $('#view').innerHTML = `
+    <button class="back" id="home" type="button">← Tất cả chủ đề</button>
+    ${graded ? `<div class="result"><div class="score">${sc.right}/${sc.total}</div><p>${resultText(sc)}${next ? ` <button class="btn ghost next" data-t="${next.id}" type="button">Chủ đề tiếp: ${esc(next.title)}</button>` : ''}</p></div>` : ''}
+    <section class="point">
+      <div class="p-head">
+        <h2>${esc(t.title)} <span class="lvl card-lvl">${esc(t.hsk)}</span></h2>
+        ${t.rules.map((r) => `<div class="rule"><div class="pattern">${esc(r.p)}</div><p>${esc(r.t)}</p></div>`).join('')}
+        <p class="note">${esc(t.note)}</p>
+        <ul class="ex">${t.examples.map((e) => `<li><div class="zh">${esc(e.zh)}</div><div class="py">${esc(e.py)}</div><div class="vi">${esc(e.vi)}</div></li>`).join('')}</ul>
+        <button class="toggle btn ghost" id="pytoggle" type="button">${S.pinyin ? 'Ẩn pinyin trong ví dụ' : 'Hiện pinyin trong ví dụ'}</button>
+      </div>
+      <ol class="qs">${t.qs.map((q, i) => qHtml(t, q, i, graded)).join('')}</ol>
+    </section>`;
+  $('#info').textContent = graded ? `${sc.right}/${sc.total} câu đúng` : `Đã làm ${sc.done}/${sc.total} câu`;
   $('#grade').textContent = graded ? 'Chấm lại' : 'Chấm bài';
-  $('#grade').disabled = false;
-  renderSummary();
 }
 function resultText(sc) {
   const r = sc.right / sc.total;
-  if (sc.done < sc.total) return `Còn ${sc.total - sc.done} câu chưa làm, tính là sai. Bấm “Làm lại cấp này” để làm lại từ đầu.`;
-  if (r === 1) return 'Đúng hết. Chuyển sang cấp tiếp theo nhé.';
-  if (r >= 0.8) return 'Rất tốt. Xem lại các câu sai bên dưới, mỗi câu có đáp án kèm pinyin.';
-  if (r >= 0.6) return 'Khá ổn. Đọc lại phần giải thích của điểm ngữ pháp có câu sai rồi làm lại cấp này.';
-  return 'Cần ôn thêm. Đọc kỹ phần “Lưu ý” của từng điểm ngữ pháp rồi bấm “Làm lại cấp này”.';
+  if (sc.done < sc.total) return `Còn ${sc.total - sc.done} câu chưa làm, tính là sai.`;
+  if (r === 1) return 'Đúng hết. Sang chủ đề khác nhé.';
+  if (r >= 0.8) return 'Rất tốt. Xem lại các câu sai bên dưới.';
+  if (r >= 0.6) return 'Khá ổn. Đọc lại phần cấu trúc rồi bấm “Làm lại”.';
+  return 'Cần ôn thêm. Đọc kỹ phần cấu trúc và lưu ý rồi bấm “Làm lại”.';
 }
-function pointHtml(lv, p, pi, graded) {
-  return `<section class="point">
-    <div class="p-head">
-      <h2>${lv.n}.${pi + 1}  ${esc(p.title)}</h2>
-      <div class="pattern">${esc(p.pattern)}</div>
-      <p>${esc(p.explain)}</p>
-      <p class="note">${esc(p.note)}</p>
-      <ul class="ex">${p.examples.map((e) => `<li><div class="zh">${esc(e.zh)}</div><div class="py">${esc(e.py)}</div><div class="vi">${esc(e.vi)}</div></li>`).join('')}</ul>
-    </div>
-    <ol class="qs">${p.qs.map((q, i) => qHtml(q, qid(lv, p, i), i, graded)).join('')}</ol>
-  </section>`;
-}
-function qHtml(q, id, i, graded) {
+function qHtml(t, q, i, graded) {
+  const id = qid(t, i);
   const a = S.answers[id];
   const right = graded && isRight(q, a);
   const cls = graded ? (right ? 'ok' : 'bad') : '';
   const mark = graded ? `<span class="mark" aria-label="${right ? 'Đúng' : 'Sai'}">${right ? '✓' : '✗'}</span>` : '';
-  let body = '';
+  let body;
   if (q.type === 'choice') {
     const blank = q.q.includes('＿＿');
     const stem = blank ? esc(q.q).replace(/＿＿/g, '<span class="blank">　</span>') : esc(q.q);
     const long = q.opts.some((o) => o.length > 8);
     body = `<div class="ask">Câu ${i + 1} · ${esc(q.ask)}</div><div class="stem">${stem}</div>${blank ? `<p class="hint">${esc(q.hint)}</p>` : ''}
-      <div class="opts ${long ? 'long' : ''}">${q.opts.map((o, k) => {
+      <div class="opts ${long ? 'long' : ''}">${shuffled(q.opts.length, id).map((k) => {
         let c = '';
         if (graded) { if (k === q.a) c = 'right'; else if (k === a) c = 'wrong'; }
-        return `<button class="opt ${c}" data-id="${esc(id)}" data-k="${k}" aria-pressed="${a === k}" ${graded ? 'disabled' : ''}>${esc(o)}</button>`;
+        return `<button class="opt ${c}" data-id="${id}" data-k="${k}" aria-pressed="${a === k}" ${graded ? 'disabled' : ''}>${esc(q.opts[k])}</button>`;
       }).join('')}</div>`;
   } else {
-    const order = shuffled(q.words.length, id);
     const chosen = Array.isArray(a) ? a : [];
     body = `<div class="ask">Câu ${i + 1} · ${esc(q.ask)}</div><div class="stem">${esc(q.hint)}</div>
-      <div class="line" aria-label="Câu của bạn">${chosen.map((w, k) => `<button class="tok" data-id="${esc(id)}" data-pop="${k}" ${graded ? 'disabled' : ''}>${esc(q.words[w])}</button>`).join('')}</div>
-      <div class="bank">${order.map((w) => `<button class="tok" data-id="${esc(id)}" data-w="${w}" ${chosen.includes(w) || graded ? 'disabled' : ''}>${esc(q.words[w])}</button>`).join('')}</div>
-      ${graded || !chosen.length ? '' : `<button class="undo" data-id="${esc(id)}" data-clear="1">Xóa và xếp lại</button>`}`;
+      <div class="line" aria-label="Câu của bạn">${chosen.map((w, k) => `<button class="tok" data-id="${id}" data-pop="${k}" ${graded ? 'disabled' : ''}>${esc(q.words[w])}</button>`).join('')}</div>
+      <div class="bank">${shuffled(q.words.length, id).map((w) => `<button class="tok" data-id="${id}" data-w="${w}" ${chosen.includes(w) || graded ? 'disabled' : ''}>${esc(q.words[w])}</button>`).join('')}</div>
+      ${graded || !chosen.length ? '' : `<button class="undo" data-id="${id}" data-clear="1">Xóa và xếp lại</button>`}`;
   }
   let fix = '';
   if (graded) {
@@ -327,33 +358,39 @@ function qHtml(q, id, i, graded) {
   return `<li class="q ${cls}">${mark}${body}${fix}</li>`;
 }
 
-function renderSummary() {
-  const rows = L.filter((x) => S.graded[x.n]);
-  if (!rows.length) { $('#summary').innerHTML = ''; return; }
-  const lines = rows.map((x) => { const s = levelScore(x); return `${x.title}: ${s.right}/${s.total}`; });
-  const text = `Bài tập ngữ pháp HSK – ${S.name || '(chưa nhập tên)'}\n${lines.join('\n')}`;
-  $('#summary').innerHTML = `<div class="summary"><h2>Kết quả đã chấm</h2>
-    <table>${rows.map((x) => { const s = levelScore(x); return `<tr><td>${esc(x.title)}</td><td>${s.right}/${s.total}</td></tr>`; }).join('')}</table>
-    <pre id="copytext">${esc(text)}</pre>
-    <p><button class="btn" id="copy" type="button">Sao chép kết quả</button> <span class="copied" id="copied"></span></p></div>`;
+// ---------- navigation ----------
+function go(id) {
+  view = id || '';
+  if (location.hash.slice(1) !== view) location.hash = view;
+  render(); window.scrollTo({ top: 0 });
 }
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h !== view) { view = h; render(); window.scrollTo({ top: 0 }); } });
 
 // ---------- events ----------
-$('#tabs').addEventListener('click', (e) => {
-  const b = e.target.closest('.tab'); if (!b) return;
-  S.level = +b.dataset.i; persist(); render(); window.scrollTo({ top: 0 });
-});
-$('#name').addEventListener('input', (e) => { S.name = e.target.value; persist(); if ($('#copytext')) renderSummary(); });
-$('#points').addEventListener('click', (e) => {
+$('#name').addEventListener('input', (e) => { S.name = e.target.value; persist(); const s = $('#summary'); if (s) s.innerHTML = summaryHtml(); });
+$('#view').addEventListener('click', async (e) => {
+  const card = e.target.closest('.card, .next');
+  if (card) { go(card.dataset.t); return; }
+  const f = e.target.closest('.chip');
+  if (f) { S.filter = +f.dataset.f; persist(); render(); return; }
+  if (e.target.closest('#home')) { go(''); return; }
   if (e.target.closest('#pytoggle')) { S.pinyin = !S.pinyin; persist(); render(); return; }
-  const lv = L[S.level];
-  if (S.graded[lv.n]) return;
-  const opt = e.target.closest('.opt');
-  const tok = e.target.closest('.tok');
-  const undo = e.target.closest('.undo');
+  if (e.target.closest('#copy')) {
+    const text = $('#copytext').textContent;
+    try { await navigator.clipboard.writeText(text); $('#copied').textContent = 'Đã sao chép. Dán vào tin nhắn gửi giáo viên.'; }
+    catch (_) {
+      const r = document.createRange(); r.selectNodeContents($('#copytext'));
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      $('#copied').textContent = 'Hãy nhấn giữ vùng đã chọn để sao chép.';
+    }
+    return;
+  }
+  const t = topicOf(view);
+  if (!t || S.graded[t.id]) return;
+  const opt = e.target.closest('.opt'), tok = e.target.closest('.tok'), undo = e.target.closest('.undo');
   const y = window.scrollY;
-  if (opt) { S.answers[opt.dataset.id] = +opt.dataset.k; }
-  else if (undo) { delete S.answers[undo.dataset.id]; }
+  if (opt) S.answers[opt.dataset.id] = +opt.dataset.k;
+  else if (undo) delete S.answers[undo.dataset.id];
   else if (tok) {
     const id = tok.dataset.id; const cur = Array.isArray(S.answers[id]) ? S.answers[id].slice() : [];
     if (tok.dataset.w !== undefined) cur.push(+tok.dataset.w); else if (tok.dataset.pop !== undefined) cur.splice(+tok.dataset.pop, 1);
@@ -362,24 +399,13 @@ $('#points').addEventListener('click', (e) => {
   persist(); render(); window.scrollTo({ top: y });
 });
 $('#grade').addEventListener('click', () => {
-  const lv = L[S.level];
-  S.graded[lv.n] = true; persist(); render();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  const t = topicOf(view); if (!t) return;
+  S.graded[t.id] = true; persist(); render(); window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 $('#reset').addEventListener('click', () => {
-  const lv = L[S.level];
-  for (const { id } of allQs(lv)) delete S.answers[id];
-  delete S.graded[lv.n]; persist(); render(); window.scrollTo({ top: 0 });
-});
-$('#summary').addEventListener('click', async (e) => {
-  if (!e.target.closest('#copy')) return;
-  const text = $('#copytext').textContent;
-  try { await navigator.clipboard.writeText(text); $('#copied').textContent = 'Đã sao chép. Dán vào tin nhắn gửi giáo viên.'; }
-  catch (_) {
-    const r = document.createRange(); r.selectNodeContents($('#copytext'));
-    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
-    $('#copied').textContent = 'Hãy nhấn giữ vùng đã chọn để sao chép.';
-  }
+  const t = topicOf(view); if (!t) return;
+  t.qs.forEach((q, i) => delete S.answers[qid(t, i)]);
+  delete S.graded[t.id]; persist(); render(); window.scrollTo({ top: 0 });
 });
 
 // ---------- boot ----------
